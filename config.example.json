@@ -1,0 +1,6 @@
+{
+  "city": "Екатеринбург",
+  "latitude": 56.84,
+  "longitude": 60.61,
+  "currencies": ["USD", "EUR", "CNY"]
+}
