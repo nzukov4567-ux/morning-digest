@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Персональный утренний дайджест: живая погода, курсы, воздух, солнце и луна, фокус-таймер, задачи.">
+<meta name="theme-color" id="meta-theme" content="#F6F4EF">
+<title>Утренний дайджест</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☀️</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope@5/index.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/playfair-display@5/index.min.css">
+<script>
+(function(){try{var s=localStorage.getItem('digest.theme');
+var dark=matchMedia('(prefers-color-scheme: dark)').matches;
+var t=(s==='light'||s==='dark')?s:(dark?'dark':'light');
+document.documentElement.dataset.theme=t;}catch(e){}})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --serif:'Playfair Display Variable',Georgia,'Times New Roman',serif;
+  --sans:'Manrope Variable',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F6F4EF; --card:#FFFFFF; --tile:#FAF8F3;
+  --text:#221F1C; --muted:#7A746B; --border:#E7E2D9;
+  --accent:#C15F3C; --accent-soft:rgba(193,95,60,.12); --hover:rgba(193,95,60,.06);
+  --up:#2F7D46; --down:#BE4433; --rain:#6E96B8; --sun:#F5B84C;
+  --glow1:rgba(217,119,87,.16); --glow2:rgba(240,190,120,.14);
+  --shadow:0 4px 18px rgba(60,50,40,.08); --shadow-hi:0 14px 34px rgba(60,50,40,.16);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#1C1B19; --card:#262421; --tile:#2C2A26;
+  --text:#EFEAE3; --muted:#A69F94; --border:#3B3833;
+  --accent:#E08A63; --accent-soft:rgba(224,138,99,.14); --hover:rgba(224,138,99,.07);
+  --up:#82C791; --down:#E5735F; --rain:#7FA6C9; --sun:#F5B84C;
+  --glow1:rgba(224,138,99,.09); --glow2:rgba(214,178,110,.06);
+  --shadow:0 6px 24px rgba(0,0,0,.35); --shadow-hi:0 16px 40px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.55;
+  padding:22px 18px 30px;min-height:100vh;transition:background-color .4s ease,color .4s ease}
+.bg{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+.bg::before,.bg::after{content:"";position:absolute;width:62vmax;height:62vmax;border-radius:50%}
+.bg::before{top:-24vmax;right:-18vmax;background:radial-gradient(circle,var(--glow1),transparent 62%);animation:drift1 28s ease-in-out infinite alternate}
+.bg::after{bottom:-26vmax;left:-18vmax;background:radial-gradient(circle,var(--glow2),transparent 62%);animation:drift2 34s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(-7vmax,6vmax) scale(1.08)}}
+@keyframes drift2{to{transform:translate(8vmax,-5vmax) scale(1.06)}}
+.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
+[data-theme="dark"] .grain{opacity:.07}
+
+.top{max-width:1180px;margin:0 auto 22px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.top h1{font-family:var(--serif);font-weight:600;font-size:2.1rem;letter-spacing:-.01em}
+.today-line{color:var(--muted);font-size:.95rem;margin-top:2px}
+.clock{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700}
+.controls{display:flex;gap:8px}
+.btn{height:40px;min-width:40px;padding:0 14px;border-radius:999px;cursor:pointer;
+  border:1px solid var(--border);background:var(--card);color:var(--text);
+  font:700 .95rem var(--sans);display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:transform .18s ease,border-color .25s,color .25s,background-color .35s,box-shadow .25s}
+.btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px);box-shadow:var(--shadow)}
+.btn:active{transform:scale(.96)}
+.btn.icon{font-size:1.15rem;padding:0}
+.btn.primary{background:var(--accent);border-color:transparent;color:#fff}
+.btn.primary:hover{color:#fff;filter:brightness(1.07)}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.spinning .ico{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;max-width:1180px;margin:0 auto}
+.span-8{grid-column:span 8}.span-4{grid-column:span 4}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:22px;
+  box-shadow:var(--shadow);animation:rise .55s cubic-bezier(.2,.7,.3,1) both;
+  transition:transform .25s ease,box-shadow .25s ease,background-color .4s,border-color .4s}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow-hi)}
+.grid .card:nth-child(1){animation-delay:.02s}.grid .card:nth-child(2){animation-delay:.07s}
+.grid .card:nth-child(3){animation-delay:.12s}.grid .card:nth-child(4){animation-delay:.17s}
+.grid .card:nth-child(5){animation-delay:.22s}.grid .card:nth-child(6){animation-delay:.27s}
+.grid .card:nth-child(7){animation-delay:.32s}.grid .card:nth-child(8){animation-delay:.37s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.card h2{font-family:var(--serif);font-weight:600;font-size:1.25rem}
+.muted{color:var(--muted)}
+small{font-size:.8rem}
+.badge{font-size:.78rem;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.badge-soft{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 9px;font-size:.75rem;font-weight:700}
+.uv-low{background:rgba(80,160,90,.15);color:var(--up)}
+.uv-mod{background:rgba(240,180,60,.18);color:#B07E1E}
+.uv-high{background:rgba(230,130,50,.18);color:#C96A1F}
+.uv-very{background:rgba(220,80,60,.16);color:var(--down)}
+[data-theme="dark"] .uv-mod{color:#E8C06A}[data-theme="dark"] .uv-high{color:#E89A5A}
+
+/* ===== Живая сцена погоды ===== */
+.weather-card{padding:0;position:relative}
+.weather-card .card-head{padding:18px 22px 12px;margin:0}
+.weather-card .pad{padding:16px 22px 22px}
+.city-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--tile);
+  color:var(--text);border-radius:999px;padding:6px 14px;font:700 .9rem var(--sans);cursor:pointer;
+  transition:border-color .25s,color .25s,transform .18s}
+.city-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+.city-pop{position:absolute;top:58px;right:18px;z-index:40;width:min(340px,calc(100vw - 48px));
+  background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-hi);
+  padding:12px;animation:pop .18s ease}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+.city-pop input{width:100%;background:var(--tile);border:1px solid var(--border);color:var(--text);
+  border-radius:10px;padding:9px 12px;font:600 .95rem var(--sans)}
+.city-pop input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.city-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--border);background:var(--tile);color:var(--text);border-radius:999px;
+  padding:5px 12px;font:700 .8rem var(--sans);cursor:pointer;transition:all .2s}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.city-results{max-height:250px;overflow:auto;margin-top:8px}
+.city-results button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;
+  border:none;color:var(--text);padding:8px;border-radius:10px;cursor:pointer;font:600 .92rem var(--sans)}
+.city-results button:hover{background:var(--hover)}
+.city-results small{display:block;color:var(--muted);font-weight:500}
+.r-flag{font-size:1.2rem}
+.city-geo{width:100%;margin-top:10px;border:1px dashed var(--border);background:none;color:var(--muted);
+  border-radius:10px;padding:8px;font:700 .85rem var(--sans);cursor:pointer;transition:all .2s}
+.city-geo:hover{color:var(--accent);border-color:var(--accent)}
+.scene{position:relative;height:250px;overflow:hidden;
+  background:linear-gradient(var(--sky-top,#6FB7E8),var(--sky-bot,#DFF1FB))}
+.mtn{position:absolute;bottom:0;left:0;width:100%;height:62%;display:block}
+.clouds{position:absolute;inset:0;display:none}
+.cloud{position:absolute;fill:var(--cloud,rgba(255,255,255,.92))}
+.c1{top:12%;width:150px;animation:cloudmove 70s linear infinite}
+.c2{top:32%;width:210px;animation:cloudmove 95s linear infinite;animation-delay:-38s}
+.c3{top:5%;width:120px;animation:cloudmove 55s linear infinite;animation-delay:-20s}
+@keyframes cloudmove{from{left:-240px}to{left:108%}}
+.g-partly .clouds,.g-overcast .clouds,.g-drizzle .clouds,.g-rain .clouds,.g-snow .clouds,.g-thunder .clouds{display:block}
+.g-partly .c3{display:none}
+.sun-ball,.moon-ball{display:none;position:absolute;border-radius:50%}
+.sun-ball{top:15%;right:12%;width:74px;height:74px;
+  background:radial-gradient(circle at 35% 35%,#FFF6D8,#F5B84C 60%,#E89A3C);
+  box-shadow:0 0 40px 12px rgba(245,184,76,.55);animation:sunpulse 5s ease-in-out infinite}
+@keyframes sunpulse{50%{box-shadow:0 0 62px 22px rgba(245,184,76,.75)}}
+.moon-ball{top:14%;right:13%;width:58px;height:58px;
+  background:radial-gradient(circle at 38% 35%,#FDFBF3,#D9D4C5 72%);
+  box-shadow:0 0 26px 8px rgba(240,235,215,.35)}
+.g-clear:not(.night) .sun-ball,.g-partly:not(.night) .sun-ball{display:block}
+.g-clear.night .moon-ball,.g-partly.night .moon-ball{display:block}
+.golden .sun-ball{top:auto;bottom:36%;right:16%;
+  background:radial-gradient(circle at 40% 35%,#FFE9C4,#F2A65A 65%,#E07B39);
+  box-shadow:0 0 60px 20px rgba(242,166,90,.6)}
+.fogband{position:absolute;left:-10%;width:120%;height:44px;display:none;filter:blur(6px);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent)}
+.g-fog .fogband{display:block}
+.f1{top:24%;animation:fogmove 26s ease-in-out infinite alternate}
+.f2{top:47%;animation:fogmove 34s ease-in-out infinite alternate;animation-delay:-8s}
+.f3{top:67%;animation:fogmove 42s ease-in-out infinite alternate;animation-delay:-16s}
+@keyframes fogmove{to{transform:translateX(6%)}}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .06s}
+.flash.on{opacity:.85}
+.scene-info{position:absolute;left:20px;bottom:14px;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.scene-temp{font-size:3.4rem;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.scene-temp .deg{font-size:1.5rem;font-weight:600;opacity:.85;vertical-align:super}
+.scene-cond{font-family:var(--serif);font-style:italic;font-size:1.15rem;margin-top:2px}
+.scene-feels{font-size:.85rem;opacity:.92}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}
+.tile{background:var(--tile);border:1px solid var(--border);border-radius:12px;padding:10px 12px;transition:background-color .4s,border-color .4s}
+.tile-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tile-value{font-weight:700;font-size:.98rem;margin-top:2px;font-variant-numeric:tabular-nums}
+.chart-wrap{position:relative;height:220px;margin-top:16px}
+.week{display:flex;gap:8px;margin-top:16px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.day{flex:1;min-width:74px;text-align:center;background:var(--tile);border:1px solid var(--border);
+  border-radius:12px;padding:10px 6px;scroll-snap-align:start;transition:border-color .3s,background-color .4s}
+.day.today{border-color:var(--accent);background:var(--accent-soft)}
+.day .wd{font-size:.75rem;color:var(--muted);text-transform:capitalize}
+.day .di{font-size:1.4rem;margin:4px 0}
+.day .dt{font-size:.85rem;font-weight:700;font-variant-numeric:tabular-nums}
+.day .dt small{color:var(--muted);font-weight:500}
+.day .dp{font-size:.72rem;color:var(--rain)}
+
+/* ===== Финансы ===== */
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);background:transparent;
+  color:var(--muted);font:800 .85rem var(--sans);cursor:pointer;transition:all .2s}
+.tab.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 8px;text-align:left;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em}
+tbody tr{transition:background-color .2s}
+tbody tr:hover{background:var(--hover)}
+td{font-variant-numeric:tabular-nums}
+.cur-code{font-weight:800}
+.up{color:var(--up);font-weight:700}.down{color:var(--down);font-weight:700}.flat{color:var(--muted)}
+.c-ic{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:800;font-size:.85rem;margin-right:8px;vertical-align:middle}
+.converter{margin-top:14px;background:var(--tile);border:1px solid var(--border);border-radius:12px;padding:12px}
+.converter label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.conv-row{display:flex;gap:8px;margin-top:6px}
+.conv-row input,.conv-row select{background:var(--card);border:1px solid var(--border);color:var(--text);
+  border-radius:10px;padding:8px 10px;font:700 .95rem var(--sans);min-width:0}
+.conv-row input{flex:1}
+.conv-row input:focus,.conv-row select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.conv-result{margin-top:8px;font-size:1.15rem;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.note{margin-top:10px;font-size:.8rem}
+
+/* ===== Воздух ===== */
+.aqi-top{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.aqi-value{font-size:2.6rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.aqi-cat{font-weight:800;font-size:1rem}
+.aqi-scale{position:relative;height:10px;border-radius:999px;margin:6px 0 4px;
+  background:linear-gradient(90deg,#58A55C,#9CCB5A,#E4C441,#E58A3A,#D95B4A,#A55BA8)}
+.aqi-marker{position:absolute;top:-8px;width:0;height:0;border-left:6px solid transparent;
+  border-right:6px solid transparent;border-top:9px solid #58A55C;transform:translateX(-50%);
+  transition:left .8s ease,border-top-color .8s ease;left:0}
+.aqi-legend{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-bottom:12px}
+.poll-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.p-chip{background:var(--tile);border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+.p-chip b{display:block;font-size:.95rem;font-variant-numeric:tabular-nums}
+.p-chip span{font-size:.72rem;color:var(--muted)}
+.aqi-advice{margin-top:12px;font-size:.85rem;color:var(--muted)}
+
+/* ===== Солнце и Луна ===== */
+.sun-arc{width:100%;max-width:280px;margin:0 auto;display:block}
+.sun-times{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-top:4px}
+.sun-status{text-align:center;font-size:.8rem;color:var(--accent);font-weight:700;margin-top:6px}
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+.moon-row{display:flex;gap:16px;align-items:center}
+.moon-wrap{width:84px;flex:none;filter:drop-shadow(0 0 14px rgba(242,235,216,.25))}
+.moon-info{flex:1;min-width:0}
+.moon-name{font-family:var(--serif);font-weight:700;font-size:1.05rem}
+.moon-meta{font-size:.85rem;color:var(--muted);margin-top:3px}
+.moon-next{font-size:.8rem;margin-top:6px;color:var(--accent);font-weight:700}
+
+/* ===== Фокус ===== */
+.focus-wrap{position:relative;width:150px;margin:4px auto 12px}
+.ring{transform:rotate(-90deg);display:block}
+.ring .track{fill:none;stroke:var(--border);stroke-width:8}
+.ring .prog{fill:none;stroke:var(--accent);stroke-width:8;stroke-linecap:round;
+  stroke-dasharray:339.292;stroke-dashoffset:0;transition:stroke-dashoffset .3s linear}
+.focus-time{position:absolute;inset:0;display:grid;place-items:center;font-size:1.9rem;font-weight:800;font-variant-numeric:tabular-nums}
+.mode-row{display:flex;gap:6px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.focus-btns{display:flex;gap:8px;justify-content:center}
+.focus-sessions{text-align:center;margin-top:12px;font-size:.85rem;color:var(--muted)}
+.card.pulse{animation:pulseCard .9s ease}
+@keyframes pulseCard{30%{box-shadow:0 0 0 7px var(--accent-soft)}}
+
+/* ===== Задачи ===== */
+.todo-form{display:flex;gap:8px;margin-bottom:10px}
+.todo-form input{flex:1;background:var(--tile);border:1px solid var(--border);color:var(--text);
+  border-radius:10px;padding:9px 12px;font:600 .92rem var(--sans);min-width:0}
+.todo-form input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.todo-list{list-style:none;max-height:225px;overflow:auto}
+.todo-list li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--border)}
+.todo-list li:last-child{border-bottom:none}
+.t-check{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex:none}
+.t-text{flex:1;font-size:.92rem;word-break:break-word}
+.t-text.done{text-decoration:line-through;color:var(--muted)}
+.t-del{background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:2px 6px;border-radius:6px;opacity:.6;transition:all .2s}
+.t-del:hover{color:var(--down);opacity:1}
+.todo-empty{text-align:center;padding:14px 0;color:var(--muted);font-size:.88rem}
+.todo-empty svg{opacity:.45;margin-bottom:6px}
+.todo-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:.8rem;color:var(--muted)}
+.todo-clear{background:none;border:none;color:var(--muted);font:700 .8rem var(--sans);cursor:pointer;text-decoration:underline dotted}
+.todo-clear:hover{color:var(--down)}
+
+/* ===== Цитата / история ===== */
+.quote-card blockquote{font-family:var(--serif);font-style:italic;font-size:1.08rem;line-height:1.6;position:relative;padding-left:26px}
+.quote-card blockquote::before{content:"\201C";position:absolute;left:-2px;top:-14px;font-size:3rem;color:var(--accent);opacity:.45;font-style:normal}
+.quote-author{margin-top:10px;text-align:right;color:var(--muted);font-size:.85rem;letter-spacing:.03em}
+#history-list{list-style:none}
+#history-list li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:.9rem}
+#history-list li:last-child{border-bottom:none}
+.h-year{font-weight:800;color:var(--accent);min-width:3.4em;font-variant-numeric:tabular-nums}
+
+.sk{display:inline-block;width:70px;height:1em;border-radius:6px;vertical-align:middle;
+  background:linear-gradient(90deg,var(--border) 25%,var(--hover) 50%,var(--border) 75%);
+  background-size:200% 100%;animation:shimmer 1.3s infinite}
+.sk-lg{width:120px;height:48px}
+@keyframes shimmer{to{background-position:-200% 0}}
+footer{max-width:1180px;margin:26px auto 0;text-align:center;color:var(--muted);font-size:.85rem}
+footer a{color:var(--muted);text-decoration:underline dotted}
+footer a:hover{color:var(--accent)}
+.hint{margin-top:6px;font-size:.75rem;opacity:.8}
+#toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:100;align-items:center}
+.toast{background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:.9rem;
+  box-shadow:var(--shadow-hi);animation:toastIn .25s ease,toastOut .3s ease 2.7s forwards;max-width:90vw}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(8px)}}
+
+@media(max-width:1080px){.span-8{grid-column:span 12}.span-4{grid-column:span 6}}
+@media(max-width:700px){
+  .span-4{grid-column:span 12}
+  body{padding:16px 12px 24px}
+  .top h1{font-size:1.55rem}
+  .scene{height:210px}
+  .scene-temp{font-size:2.8rem}
+  .card{padding:16px}
+  .weather-card .card-head{padding:14px 16px 10px}
+  .weather-card .pad{padding:12px 16px 16px}
+  .city-pop{right:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <div>
+    <h1 id="greeting">☀️ <span data-i18n="loading">Загрузка…</span></h1>
+    <p class="today-line"><span id="today-date"></span> · <span id="clock" class="clock"></span></p>
+  </div>
+  <div class="controls">
+    <button id="refresh-btn" class="btn icon" data-i18n-title="refresh"><span class="ico">⟳</span></button>
+    <button id="lang-btn" class="btn" data-i18n-title="switchLang">EN</button>
+    <button id="theme-btn" class="btn icon" data-i18n-title="themeAuto">◐</button>
+  </div>
+</header>
+
+<main class="grid">
+
+  <!-- Погода -->
+  <section class="card span-8 weather-card" id="weather-card">
+    <div class="card-head">
+      <h2>🌡 <span data-i18n="weather">Погода</span></h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="uv-badge" class="badge" hidden></span>
+        <button id="city-btn" class="city-btn" data-i18n-title="cityBtnTitle" aria-expanded="false">
+          <span id="city-name">…</span> <span aria-hidden="true">▾</span>
+        </button>
+      </div>
+    </div>
+    <div id="city-pop" class="city-pop" hidden>
+      <input id="city-input" type="text" autocomplete="off" data-i18n-ph="citySearchPh" placeholder="Поиск города…">
+      <div class="city-label" data-i18n="cityRecent">Недавние</div>
+      <div id="city-recent" class="chips"></div>
+      <div id="city-results" class="city-results"></div>
+      <button id="city-geo" class="city-geo" data-i18n="cityGeo">📍 Определить автоматически</button>
+    </div>
+    <div class="scene" id="scene">
+      <div class="sun-ball" aria-hidden="true"></div>
+      <div class="moon-ball" aria-hidden="true"></div>
+      <div class="clouds" aria-hidden="true">
+        <svg class="cloud c1" viewBox="0 0 120 44"><path d="M20 40a14 14 0 0 1 2-28 18 18 0 0 1 34-6 14 14 0 0 1 22 4 12 12 0 0 1 18 10 10 10 0 0 1-2 20Z"/></svg>
+        <svg class="cloud c2" viewBox="0 0 120 44"><path d="M20 40a14 14 0 0 1 2-28 18 18 0 0 1 34-6 14 14 0 0 1 22 4 12 12 0 0 1 18 10 10 10 0 0 1-2 20Z"/></svg>
+        <svg class="cloud c3" viewBox="0 0 120 44"><path d="M20 40a14 14 0 0 1 2-28 18 18 0 0 1 34-6 14 14 0 0 1 22 4 12 12 0 0 1 18 10 10 10 0 0 1-2 20Z"/></svg>
+      </div>
+      <div class="fogband f1" aria-hidden="true"></div>
+      <div class="fogband f2" aria-hidden="true"></div>
+      <div class="fogband f3" aria-hidden="true"></div>
+      <canvas id="fx" aria-hidden="true"></canvas>
+      <svg class="mtn" viewBox="0 0 800 160" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="var(--m1,rgba(46,74,95,.35))" d="M0 160 L0 96 L90 52 L180 104 L260 60 L340 112 L430 46 L520 108 L610 66 L700 110 L800 58 L800 160 Z"/>
+        <path fill="var(--m2,rgba(30,52,70,.55))" d="M0 160 L0 128 L110 92 L210 132 L320 96 L450 138 L560 100 L680 136 L800 104 L800 160 Z"/>
+      </svg>
+      <div class="flash" id="flash" aria-hidden="true"></div>
+      <div class="scene-info">
+        <div class="scene-temp"><span id="scene-temp"><span class="sk sk-lg"></span></span><span class="deg">°C</span></div>
+        <div class="scene-cond" id="scene-cond">…</div>
+        <div class="scene-feels" id="scene-feels"></div>
+      </div>
+    </div>
+    <div class="pad">
+      <div class="tiles">
+        <div class="tile"><div class="tile-label" data-i18n="wind">Ветер</div><div class="tile-value" id="v-wind"><span class="sk"></span></div></div>
+        <div class="tile"><div class="tile-label" data-i18n="humidity">Влажность</div><div class="tile-value" id="v-hum"><span class="sk"></span></div></div>
+        <div class="tile"><div class="tile-label" data-i18n="pressure">Давление</div><div class="tile-value" id="v-press"><span class="sk"></span></div></div>
+        <div class="tile"><div class="tile-label" data-i18n="precipProb">Осадки</div><div class="tile-value" id="v-pop"><span class="sk"></span></div></div>
+        <div class="tile"><div class="tile-label" data-i18n="minmax">Мин / Макс</div><div class="tile-value" id="v-minmax"><span class="sk"></span></div></div>
+      </div>
+      <div class="chart-wrap"><canvas id="weather-chart"></canvas></div>
+      <div class="week" id="week"></div>
+    </div>
+  </section>
+
+  <!-- Финансы -->
+  <section class="card span-4" id="rates-card">
+    <div class="card-head"><h2>💱 <span data-i18n="rates">Финансы</span></h2></div>
+    <div class="tabs">
+      <button id="tab-fiat" class="tab active" data-i18n="fiat">ЦБ РФ</button>
+      <button id="tab-crypto" class="tab" data-i18n="crypto">Крипто</button>
+    </div>
+    <div id="fiat-panel">
+      <table>
+        <thead><tr><th data-i18n="currency">Валюта</th><th data-i18n="rate">Курс</th><th data-i18n="change">Δ</th></tr></thead>
+        <tbody id="rates-body"><tr><td colspan="3"><span class="sk"></span></td></tr></tbody>
+      </table>
+      <div class="converter">
+        <label data-i18n="convert">Конвертер в рубли</label>
+        <div class="conv-row">
+          <input id="conv-amount" type="number" min="0" step="any" value="100" inputmode="decimal">
+          <select id="conv-cur" aria-label="currency"></select>
+        </div>
+        <div class="conv-result" id="conv-result">—</div>
+      </div>
+      <p class="note muted" id="rates-date"></p>
+    </div>
+    <div id="crypto-panel" hidden>
+      <table>
+        <thead><tr><th data-i18n="currency">Актив</th><th data-i18n="rate">Цена</th><th data-i18n="change24">24 ч</th></tr></thead>
+        <tbody id="crypto-body"><tr><td colspan="3"><span class="sk"></span></td></tr></tbody>
+      </table>
+      <p class="note muted">CoinGecko · ₽</p>
+    </div>
+  </section>
+
+  <!-- Воздух -->
+  <section class="card span-4" id="air-card">
+    <div class="card-head"><h2>🍃 <span data-i18n="air">Качество воздуха</span></h2></div>
+    <div class="aqi-top">
+      <div class="aqi-value" id="aqi-value"><span class="sk"></span></div>
+      <div>
+        <div class="aqi-cat" id="aqi-cat">…</div>
+        <small class="muted" data-i18n="aqiLabel">Европейский индекс AQI</small>
+      </div>
+    </div>
+    <div class="aqi-scale"><div class="aqi-marker" id="aqi-marker"></div></div>
+    <div class="aqi-legend"><span>0</span><span>40</span><span>80</span><span>120+</span></div>
+    <div class="poll-grid">
+      <div class="p-chip"><b id="p-pm25">—</b><span>PM2.5 · µg/m³</span></div>
+      <div class="p-chip"><b id="p-pm10">—</b><span>PM10 · µg/m³</span></div>
+      <div class="p-chip"><b id="p-no2">—</b><span>NO₂ · µg/m³</span></div>
+      <div class="p-chip"><b id="p-o3">—</b><span>O₃ · µg/m³</span></div>
+    </div>
+    <p class="aqi-advice" id="aqi-advice"></p>
+  </section>
+
+  <!-- Солнце и Луна -->
+  <section class="card span-4" id="sky-card">
+    <div class="card-head"><h2>🌗 <span data-i18n="sky">Солнце и Луна</span></h2></div>
+    <svg class="sun-arc" viewBox="0 0 100 66" aria-hidden="true">
+      <defs><linearGradient id="sunGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" style="stop-color:#F6D06B"/><stop offset="1" style="stop-color:var(--accent)"/>
+      </linearGradient></defs>
+      <line x1="4" y1="60" x2="96" y2="60" stroke="var(--border)" stroke-width="1"/>
+      <path d="M 10 60 A 40 40 0 0 1 90 60" fill="none" stroke="var(--border)" stroke-width="3"/>
+      <path id="sun-prog" d="M 10 60 A 40 40 0 0 1 90 60" fill="none" stroke="url(#sunGrad)" stroke-width="3"
+        stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+      <circle id="sun-dot" cx="10" cy="60" r="4.5" fill="#F5B84C" stroke="var(--card)" stroke-width="1.5"/>
+    </svg>
+    <div class="sun-times">
+      <span>🌅 <span id="sunrise-t">--:--</span></span>
+      <span id="daylen-t" class="muted"></span>
+      <span>🌇 <span id="sunset-t">--:--</span></span>
+    </div>
+    <div class="sun-status" id="sun-status"></div>
+    <hr class="divider">
+    <div class="moon-row">
+      <div class="moon-wrap" id="moon-wrap"></div>
+      <div class="moon-info">
+        <div class="moon-name" id="moon-name">…</div>
+        <div class="moon-meta"><span id="moon-trend"></span> · <span data-i18n="illumination">Освещённость</span>: <b id="moon-illum">—</b></div>
+        <div class="moon-next"><span data-i18n="nextFull">Полнолуние</span>: <span id="moon-next">—</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Фокус-таймер -->
+  <section class="card span-4" id="focus-card">
+    <div class="card-head"><h2>🎯 <span data-i18n="focus">Фокус-таймер</span></h2></div>
+    <div class="focus-wrap">
+      <svg class="ring" width="150" height="150" viewBox="0 0 140 140" aria-hidden="true">
+        <circle class="track" cx="70" cy="70" r="54"/>
+        <circle class="prog" id="ring-prog" cx="70" cy="70" r="54"/>
+      </svg>
+      <div class="focus-time" id="focus-time">25:00</div>
+    </div>
+    <div class="mode-row">
+      <button class="chip mode active" data-min="25" data-i18n="mFocus">Фокус 25</button>
+      <button class="chip mode" data-min="5" data-i18n="mShort">Пауза 5</button>
+      <button class="chip mode" data-min="15" data-i18n="mLong">Отдых 15</button>
+    </div>
+    <div class="focus-btns">
+      <button id="focus-start" class="btn primary" data-i18n="start">Старт</button>
+      <button id="focus-reset" class="btn icon" data-i18n-title="reset">↺</button>
+    </div>
+    <p class="focus-sessions" id="focus-sessions"></p>
+  </section>
+
+  <!-- Задачи -->
+  <section class="card span-4" id="todos-card">
+    <div class="card-head"><h2>✅ <span data-i18n="todos">Задачи на сегодня</span></h2></div>
+    <form id="todo-form" class="todo-form">
+      <input id="todo-input" type="text" maxlength="120" autocomplete="off" data-i18n-ph="todoPh" placeholder="Новая задача…">
+      <button type="submit" class="btn primary" data-i18n="add">＋</button>
+    </form>
+    <ul id="todo-list" class="todo-list"></ul>
+    <div class="todo-foot">
+      <span id="todo-count"></span>
+      <button id="todo-clear" class="todo-clear" data-i18n="clearDone" hidden>Убрать выполненные</button>
+    </div>
+  </section>
+
+  <!-- Цитата -->
+  <section class="card span-4 quote-card">
+    <div class="card-head"><h2>✨ <span data-i18n="quoteTitle">Цитата дня</span></h2></div>
+    <blockquote id="quote-text"><span class="sk"></span></blockquote>
+    <p class="quote-author" id="quote-author"></p>
+  </section>
+
+  <!-- История -->
+  <section class="card span-4" id="history-card">
+    <div class="card-head"><h2>📜 <span data-i18n="historyTitle">Этот день в истории</span></h2></div>
+    <ul id="history-list"><li><span class="sk"></span></li><li><span class="sk"></span></li></ul>
+  </section>
+
+</main>
+
+<footer>
+  <p><span data-i18n="sources">Данные:</span>
+    <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> ·
+    <a href="https://www.cbr-xml-daily.ru" target="_blank" rel="noopener"><span data-i18n="cbr">ЦБ РФ</span></a> ·
+    <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> ·
+    <a href="https://ru.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>
+  </p>
+  <p><span data-i18n="updated">Обновлено:</span> <span id="updated">—</span>
+    <span id="cache-note" class="badge-soft" hidden data-i18n="cached">данные из кэша</span></p>
+  <p class="hint" data-i18n="hotkeys">R — обновить · T — тема · L — язык · F — фокус</p>
+</footer>
+<div id="toasts" role="status" aria-live="polite"></div>
+<noscript><p style="text-align:center">Для работы дашборда нужен JavaScript.</p></noscript>
+
+<script>
+"use strict";
+/* ================= Словари ================= */
+const I18N = {
+ru:{
+title:"Утренний дайджест", loading:"Загрузка…", weather:"Погода", rates:"Финансы",
+fiat:"ЦБ РФ", crypto:"Крипто", air:"Качество воздуха", sky:"Солнце и Луна",
+focus:"Фокус-таймер", todos:"Задачи на сегодня", quoteTitle:"Цитата дня", historyTitle:"Этот день в истории",
+wind:"Ветер", humidity:"Влажность", pressure:"Давление", precipProb:"Осадки", minmax:"Мин / Макс",
+ms:"м/с", mmhg:"мм рт. ст.", feelsLike:"ощущается как", dayLength:"световой день", h:"ч", min:"мин",
+tempChart:"Температура", precipChart:"Вероятность осадков",
+currency:"Валюта", rate:"Курс", change:"Δ", change24:"24 ч", ratesOn:"Курс ЦБ на", convert:"Конвертер в рубли", per:"за",
+na:"н/д", today:"сегодня",
+aqiLabel:"Европейский индекс AQI",
+aqiGood:"Отлично", aqiFair:"Хорошо", aqiModerate:"Умеренно", aqiPoor:"Плохо", aqiVeryPoor:"Очень плохо", aqiExtreme:"Опасно",
+advGood:"Воздух чистый — идеальное время для прогулки и проветривания.",
+advFair:"Воздух в норме, можно спокойно гулять.",
+advModerate:"Чувствительным людям лучше сократить долгие прогулки.",
+advPoor:"Лучше закрыть окна и ограничить спорт на улице.",
+advVeryPoor:"Оставайтесь дома по возможности, включите очиститель.",
+advExtreme:"Избегайте выхода на улицу, защитите дыхательные пути.",
+dayProgress:"дня прошло", night:"Ночь", illumination:"Освещённость", nextFull:"Полнолуние",
+waxing:"растущая", waning:"убывающая",
+mFocus:"Фокус 25", mShort:"Пауза 5", mLong:"Отдых 15",
+start:"Старт", pause:"Пауза", reset:"Сброс", sessionsToday:"Сегодня фокус-сессий:",
+timerDone:"Время вышло! ⏰", focusDone:"Фокус-сессия завершена 🍅",
+todoPh:"Новая задача…", add:"＋", clearDone:"Убрать выполненные", todoEmpty:"Пока пусто — добавьте первую задачу",
+taskOne:"задача", taskFew:"задачи", taskMany:"задач", doneWord:"готово",
+cityBtnTitle:"Сменить город", citySearchPh:"Поиск города…", cityRecent:"Недавние",
+cityGeo:"📍 Определить автоматически", cityNothing:"Ничего не найдено", citySearching:"Ищем…",
+toastCity:"Город обновлён:", geoDenied:"Доступ к геолокации запрещён", geoFail:"Не удалось определить город", geoLocating:"Определяем…",
+sources:"Данные:", cbr:"ЦБ РФ", updated:"Обновлено:", cached:"данные из кэша",
+hotkeys:"R — обновить · T — тема · L — язык · F — фокус",
+refresh:"Обновить", switchLang:"Switch to English",
+themeAuto:"Тема: авто (клик — светлая)", themeLight:"Тема: светлая (клик — тёмная)", themeDark:"Тема: тёмная (клик — авто)",
+gMorning:"Доброе утро", gDay:"Добрый день", gEvening:"Добрый вечер", gNight:"Доброй ночи",
+uvLow:"низкий", uvMod:"умеренный", uvHigh:"высокий", uvVery:"очень высокий",
+historyNA:"История недоступна"
+},
+en:{
+title:"Morning Digest", loading:"Loading…", weather:"Weather", rates:"Finance",
+fiat:"CBR", crypto:"Crypto", air:"Air quality", sky:"Sun & Moon",
+focus:"Focus timer", todos:"Today's tasks", quoteTitle:"Quote of the day", historyTitle:"On this day",
+wind:"Wind", humidity:"Humidity", pressure:"Pressure", precipProb:"Precip.", minmax:"Min / Max",
+ms:"m/s", mmhg:"mmHg", feelsLike:"feels like", dayLength:"daylight", h:"h", min:"min",
+tempChart:"Temperature", precipChart:"Precipitation chance",
+currency:"Currency", rate:"Rate", change:"Δ", change24:"24 h", ratesOn:"CBR rate for", convert:"Convert to RUB", per:"per",
+na:"n/a", today:"today",
+aqiLabel:"European AQI",
+aqiGood:"Excellent", aqiFair:"Good", aqiModerate:"Moderate", aqiPoor:"Poor", aqiVeryPoor:"Very poor", aqiExtreme:"Hazardous",
+advGood:"Air is clean — perfect time for a walk and fresh air.",
+advFair:"Air is fine, enjoy your walk.",
+advModerate:"Sensitive people should limit long outdoor stays.",
+advPoor:"Keep windows closed and skip outdoor workouts.",
+advVeryPoor:"Stay indoors if possible, run an air purifier.",
+advExtreme:"Avoid going outside, protect your airways.",
+dayProgress:"of daylight passed", night:"Night", illumination:"Illumination", nextFull:"Full moon",
+waxing:"waxing", waning:"waning",
+mFocus:"Focus 25", mShort:"Break 5", mLong:"Rest 15",
+start:"Start", pause:"Pause", reset:"Reset", sessionsToday:"Focus sessions today:",
+timerDone:"Time is up! ⏰", focusDone:"Focus session complete 🍅",
+todoPh:"New task…", add:"＋", clearDone:"Clear completed", todoEmpty:"Nothing yet — add your first task",
+taskOne:"task", taskFew:"tasks", taskMany:"tasks", doneWord:"done",
+cityBtnTitle:"Change city", citySearchPh:"Search city…", cityRecent:"Recent",
+cityGeo:"📍 Detect automatically", cityNothing:"Nothing found", citySearching:"Searching…",
+toastCity:"City updated:", geoDenied:"Geolocation access denied", geoFail:"Could not detect city", geoLocating:"Locating…",
+sources:"Data:", cbr:"CBR", updated:"Updated:", cached:"cached data",
+hotkeys:"R — refresh · T — theme · L — language · F — focus",
+refresh:"Refresh", switchLang:"Переключить на русский",
+themeAuto:"Theme: auto (click — light)", themeLight:"Theme: light (click — dark)", themeDark:"Theme: dark (click — auto)",
+gMorning:"Good morning", gDay:"Good afternoon", gEvening:"Good evening", gNight:"Good night",
+uvLow:"low", uvMod:"moderate", uvHigh:"high", uvVery:"very high",
+historyNA:"History unavailable"
+}
+};
+const MOON = {
+ru:["Новолуние","Растущий серп","Первая четверть","Растущая Луна","Полнолуние","Убывающая Луна","Последняя четверть","Убывающий серп"],
+en:["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"]
+};
+const QUOTES = [
+{ru:["Путешествие в тысячу ли начинается с первого шага.","Лао-цзы"], en:["A journey of a thousand miles begins with a single step.","Lao Tzu"]},
+{ru:["Не потому трудно, что мы не решаемся; мы не решаемся, потому что трудно.","Сенека"], en:["It is not because things are difficult that we do not dare; it is because we do not dare that they are difficult.","Seneca"]},
+{ru:["Лучшее время посадить дерево было 20 лет назад. Следующее лучшее время — сегодня.","Пословица"], en:["The best time to plant a tree was 20 years ago. The second best time is now.","Proverb"]},
+{ru:["Знание — сила.","Фрэнсис Бэкон"], en:["Knowledge is power.","Francis Bacon"]},
+{ru:["Счастье зависит от нас самих.","Аристотель"], en:["Happiness depends upon ourselves.","Aristotle"]},
+{ru:["Дисциплина — мост между целями и достижениями.","Джим Рон"], en:["Discipline is the bridge between goals and accomplishment.","Jim Rohn"]},
+{ru:["В середине трудности лежит возможность.","Альберт Эйнштейн"], en:["In the middle of difficulty lies opportunity.","Albert Einstein"]},
+{ru:["Начни там, где ты есть. Используй то, что имеешь. Делай, что можешь.","Артур Эш"], en:["Start where you are. Use what you have. Do what you can.","Arthur Ashe"]},
+{ru:["Успех — сумма небольших усилий, повторяющихся день за днём.","Роберт Кольер"], en:["Success is the sum of small efforts, repeated day in and day out.","Robert Collier"]},
+{ru:["Мы — то, что мы делаем изо дня в день.","Уилл Дюрант"], en:["We are what we repeatedly do.","Will Durant"]},
+{ru:["Простота — высшая степень искусности.","Леонардо да Винчи"], en:["Simplicity is the ultimate sophistication.","Leonardo da Vinci"]},
+{ru:["Не важно, как медленно ты идёшь, пока ты не останавливаешься.","Конфуций"], en:["It does not matter how slowly you go as long as you do not stop.","Confucius"]}
+];
+const WMO = {
+0:["☀️","🌙","Ясно","Clear"],1:["🌤","🌙","Малооблачно","Mainly clear"],
+2:["⛅","☁️","Переменная облачность","Partly cloudy"],3:["☁️","☁️","Пасмурно","Overcast"],
+45:["🌫","🌫","Туман","Fog"],48:["🌫","🌫","Изморозь","Rime fog"],
+51:["🌦","🌧","Морось","Drizzle"],53:["🌦","🌧","Морось","Drizzle"],55:["🌧","🌧","Сильная морось","Heavy drizzle"],
+56:["🌧","🌧","Ледяная морось","Freezing drizzle"],57:["🌧","🌧","Ледяная морось","Freezing drizzle"],
+61:["🌧","🌧","Небольшой дождь","Light rain"],63:["🌧","🌧","Дождь","Rain"],65:["🌧","🌧","Сильный дождь","Heavy rain"],
+66:["🌧","🌧","Ледяной дождь","Freezing rain"],67:["🌧","🌧","Ледяной дождь","Freezing rain"],
+71:["🌨","🌨","Небольшой снег","Light snow"],73:["🌨","🌨","Снег","Snow"],75:["❄️","❄️","Сильный снег","Heavy snow"],
+77:["🌨","🌨","Снежные зёрна","Snow grains"],
+80:["🌦","🌧","Ливень","Showers"],81:["🌧","🌧","Ливень","Showers"],82:["⛈","⛈","Сильный ливень","Violent showers"],
+85:["🌨","🌨","Снегопад","Snow showers"],86:["❄️","❄️","Сильный снегопад","Snow showers"],
+95:["⛈","⛈","Гроза","Thunderstorm"],96:["⛈","⛈","Гроза с градом","Storm with hail"],99:["⛈","⛈","Гроза с градом","Storm with hail"]
+};
+const AQI_CATS = [
+{max:20,key:"aqiGood",adv:"advGood",color:"#58A55C"},
+{max:40,key:"aqiFair",adv:"advFair",color:"#9CCB5A"},
+{max:60,key:"aqiModerate",adv:"advModerate",color:"#E4C441"},
+{max:80,key:"aqiPoor",adv:"advPoor",color:"#E58A3A"},
+{max:100,key:"aqiVeryPoor",adv:"advVeryPoor",color:"#D95B4A"},
+{max:1e9,key:"aqiExtreme",adv:"advExtreme",color:"#A55BA8"}
+];
+const CRYPTO = [
+{id:"bitcoin",sym:"BTC",name:"Bitcoin",icon:"₿",color:"#F7931A"},
+{id:"ethereum",sym:"ETH",name:"Ethereum",icon:"Ξ",color:"#627EEA"},
+{id:"the-open-network",sym:"TON",name:"Toncoin",icon:"◆",color:"#0098EA"},
+{id:"solana",sym:"SOL",name:"Solana",icon:"◎",color:"#9945FF"}
+];
+const DEFAULT_CONFIG = {city:"Москва",latitude:55.75,longitude:37.62,currencies:["USD","EUR","CNY"]};
+const RING_C = 339.292;
+
+/* ================= Состояние ================= */
+const state = {
+lang: localStorage.getItem("digest.lang") || "ru",
+theme: localStorage.getItem("digest.theme") || "auto",
+config:null, weather:null, rates:null, air:null, crypto:null,
+history:{}, histLoading:{}, chart:null, lastFetch:0, dayKey:"",
+finTab: localStorage.getItem("digest.finTab") || "fiat",
+city:{timer:null, results:[]},
+todos:[],
+focus:{mode:25,total:1500,remaining:1500,running:false,endAt:0,int:null,audio:null},
+scene:{group:"clear",night:false,wind:0,parts:[],ptype:null,raf:null,last:0,flashT:null,W:600,H:240}
+};
+const $ = id => document.getElementById(id);
+const t = k => (I18N[state.lang] && I18N[state.lang][k]) || k;
+const locale = () => state.lang === "ru" ? "ru-RU" : "en-US";
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fmt2 = n => new Intl.NumberFormat(locale(),{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+const fmt1 = n => new Intl.NumberFormat(locale(),{maximumFractionDigits:1}).format(n);
+const fmt0 = n => new Intl.NumberFormat(locale(),{maximumFractionDigits:0}).format(n);
+const dayOfYear = () => {const n=new Date(); return Math.floor((n - new Date(n.getFullYear(),0,0))/864e5);};
+function pluralRu(n){const a=n%10,b=n%100;
+  if(a===1&&b!==11)return t("taskOne"); if(a>=2&&a<=4&&(b<12||b>14))return t("taskFew"); return t("taskMany");}
+async function fetchJSON(url, ms){
+  const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(), ms||12000);
+  try{const r=await fetch(url,{signal:ctl.signal}); if(!r.ok)throw new Error(r.status); return await r.json();}
+  finally{clearTimeout(timer);}
+}
+function saveCache(k,data){try{
+  const c=JSON.parse(localStorage.getItem("digest.cache.v2")||"{}");
+  c[k]={ts:Date.now(),data:data}; localStorage.setItem("digest.cache.v2",JSON.stringify(c));
+}catch(e){}}
+function readCache(k){try{
+  const c=JSON.parse(localStorage.getItem("digest.cache.v2")||"{}"); return c[k]||null;
+}catch(e){return null;}}
+function toast(msg){
+  const el=document.createElement("div"); el.className="toast"; el.textContent=msg;
+  $("toasts").appendChild(el); setTimeout(()=>el.remove(),3100);
+}
+
+/* ================= Тема ================= */
+const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme(){
+  const eff = state.theme==="auto" ? (darkMQ.matches?"dark":"light") : state.theme;
+  document.documentElement.dataset.theme = eff;
+  localStorage.setItem("digest.theme", state.theme);
+  const btn=$("theme-btn");
+  btn.textContent = state.theme==="auto"?"◐":state.theme==="light"?"☀︎":"☾";
+  const key = state.theme==="auto"?"themeAuto":state.theme==="light"?"themeLight":"themeDark";
+  btn.title=t(key); btn.setAttribute("aria-label",t(key));
+  requestAnimationFrame(()=>{
+    $("meta-theme").content=getComputedStyle(document.body).backgroundColor;
+    if(state.weather) buildChart(state.weather);
+  });
+}
+darkMQ.addEventListener("change",()=>{if(state.theme==="auto")applyTheme();});
+function cycleTheme(){state.theme = state.theme==="auto"?"light":state.theme==="light"?"dark":"auto"; applyTheme();}
+
+/* ================= Язык ================= */
+function applyLang(lang){
+  state.lang=lang; localStorage.setItem("digest.lang",lang);
+  document.documentElement.lang=lang; document.title=t("title");
+  document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);});
+  document.querySelectorAll("[data-i18n-ph]").forEach(el=>{el.placeholder=t(el.dataset.i18nPh);});
+  document.querySelectorAll("[data-i18n-title]").forEach(el=>{
+    const k=el.dataset.i18nTitle; el.title=t(k); el.setAttribute("aria-label",t(k));});
+  $("lang-btn").textContent = lang==="ru"?"EN":"RU";
+  applyTheme(); tick(); renderRecent();
+  if(state.weather) renderWeather(state.weather);
+  if(state.rates) renderRates(state.rates);
+  if(state.crypto) renderCrypto(state.crypto);
+  if(state.air) renderAir(state.air);
+  renderMoon(); renderTodos(); updateFocusUI(); renderFocusMeta();
+  if(state.config) renderQuote();
+  loadHistory();
+  $("updated").textContent = state.lastFetch
+    ? new Date(state.lastFetch).toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit"}) : "—";
+}
+
+/* ================= Часы ================= */
+function tick(){
+  const n=new Date(), h=n.getHours();
+  const g = h<5?["🌙","gNight"]:h<12?["🌅","gMorning"]:h<18?["☀️","gDay"]:["🌆","gEvening"];
+  $("greeting").textContent = g[0]+" "+t(g[1]);
+  $("today-date").textContent = n.toLocaleDateString(locale(),{weekday:"long",day:"numeric",month:"long"});
+  $("clock").textContent = n.toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  const key=n.toDateString();
+  if(state.dayKey && state.dayKey!==key){
+    if(state.config)renderQuote();
+    state.history={}; loadHistory(); renderMoon(); renderFocusMeta();
+  }
+  state.dayKey=key;
+}
+
+/* ================= Конфигурация и город ================= */
+async function loadConfig(){
+  for(const f of ["config.json","config.example.json"]){
+    try{const r=await fetch(f,{cache:"no-store"}); if(r.ok)return normalize(await r.json());}catch(e){}
+  }
+  return normalize(DEFAULT_CONFIG);
+}
+function normalize(c){
+  const loc=c.location||{};
+  const lat=Number(c.latitude!==undefined?c.latitude:(loc.lat!==undefined?loc.lat:DEFAULT_CONFIG.latitude));
+  const lon=Number(c.longitude!==undefined?c.longitude:(loc.lon!==undefined?loc.lon:DEFAULT_CONFIG.longitude));
+  return {
+    city: c.city || loc.name || DEFAULT_CONFIG.city,
+    lat: isFinite(lat)?lat:DEFAULT_CONFIG.latitude,
+    lon: isFinite(lon)?lon:DEFAULT_CONFIG.longitude,
+    currencies: Array.isArray(c.currencies)&&c.currencies.length ? c.currencies : DEFAULT_CONFIG.currencies
+  };
+}
+function applyCityOverride(){
+  try{
+    const c=JSON.parse(localStorage.getItem("digest.city")||"null");
+    if(c && c.name && isFinite(c.lat) && isFinite(c.lon)){
+      state.config.city=c.name; state.config.lat=c.lat; state.config.lon=c.lon;
+    }
+  }catch(e){}
+}
+function cityLabel(){$("city-name").textContent=state.config.city;}
+function readRecent(){try{const a=JSON.parse(localStorage.getItem("digest.recent")||"[]");return Array.isArray(a)?a:[];}catch(e){return[];}}
+function renderRecent(){
+  $("city-recent").innerHTML = readRecent().map((c,i)=>
+    '<button class="chip" data-i="'+i+'">'+esc(c.name)+"</button>").join("");
+}
+function openCity(){
+  $("city-pop").hidden=false; $("city-btn").setAttribute("aria-expanded","true");
+  $("city-input").value=""; $("city-results").innerHTML=""; renderRecent(); $("city-input").focus();
+}
+function closeCity(){$("city-pop").hidden=true; $("city-btn").setAttribute("aria-expanded","false");}
+function flag(cc){
+  if(!cc||cc.length!==2)return "🏳";
+  return cc.toUpperCase().replace(/./g,c=>String.fromCodePoint(127397+c.charCodeAt(0)));
+}
+async function doSearch(q){
+  $("city-results").innerHTML='<div class="muted" style="padding:8px">'+t("citySearching")+"</div>";
+  try{
+    const d=await fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(q)+"&count=6&language="+state.lang+"&format=json");
+    if($("city-input").value.trim()!==q)return;
+    state.city.results=d.results||[];
+    if(!state.city.results.length){
+      $("city-results").innerHTML='<div class="muted" style="padding:8px">'+t("cityNothing")+"</div>"; return;
+    }
+    $("city-results").innerHTML=state.city.results.map((r,i)=>{
+      const sub=[r.admin1,r.country].filter(Boolean).join(", ");
+      return '<button data-i="'+i+'"><span class="r-flag">'+flag(r.country_code)+"</span><span><b>"+esc(r.name)+"</b><small>"+esc(sub)+"</small></span></button>";
+    }).join("");
+  }catch(e){
+    $("city-results").innerHTML='<div class="muted" style="padding:8px">'+t("na")+"</div>";
+  }
+}
+function pickCity(r){
+  saveCity({name:r.name, lat:Math.round(r.latitude*100)/100, lon:Math.round(r.longitude*100)/100});
+}
+function saveCity(c){
+  state.config.city=c.name; state.config.lat=c.lat; state.config.lon=c.lon;
+  try{localStorage.setItem("digest.city",JSON.stringify(c));}catch(e){}
+  let rec=readRecent().filter(x=>x&&x.name!==c.name); rec.unshift(c); rec=rec.slice(0,4);
+  try{localStorage.setItem("digest.recent",JSON.stringify(rec));}catch(e){}
+  cityLabel(); closeCity(); toast(t("toastCity")+" "+c.name);
+  refreshWeatherBundle();
+}
+function geolocate(){
+  if(!navigator.geolocation){toast(t("geoFail"));return;}
+  const btn=$("city-geo"); btn.disabled=true; btn.textContent=t("geoLocating");
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const lat=Math.round(pos.coords.latitude*100)/100, lon=Math.round(pos.coords.longitude*100)/100;
+    try{
+      const d=await fetchJSON("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="+lat+"&longitude="+lon+"&localityLanguage="+state.lang);
+      const name=d.city||d.locality||d.principalSubdivision||(lat+", "+lon);
+      saveCity({name:name,lat:lat,lon:lon});
+    }catch(e){toast(t("geoFail"));}
+    btn.disabled=false; btn.textContent=t("cityGeo");
+  },()=>{
+    toast(t("geoDenied")); btn.disabled=false; btn.textContent=t("cityGeo");
+  },{timeout:10000,maximumAge:600000});
+}
+
+/* ================= Погода ================= */
+async function loadWeather(){
+  const c=state.config;
+  return fetchJSON(
+    "https://api.open-meteo.com/v1/forecast?latitude="+c.lat+"&longitude="+c.lon+
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl"+
+    "&hourly=temperature_2m,precipitation_probability"+
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max"+
+    "&timezone=auto&forecast_days=7&wind_speed_unit=ms");
+}
+function wmo(code,isDay){
+  const w=WMO[code]||["🌡","🌡","—","—"];
+  return {icon: isDay===0?w[1]:w[0], desc: state.lang==="ru"?w[2]:w[3]};
+}
+function compass(deg){
+  const ru=["С","СВ","В","ЮВ","Ю","ЮЗ","З","СЗ"], en=["N","NE","E","SE","S","SW","W","NW"];
+  return (state.lang==="ru"?ru:en)[Math.round(deg/45)%8];
+}
+function countUp(el,to){
+  const from=parseFloat(el.dataset.v||"0"); el.dataset.v=to;
+  if(reduced||from===to){el.textContent=to;return;}
+  const t0=performance.now(), dur=600;
+  const step=now=>{const p=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-p,3);
+    el.textContent=Math.round(from+(to-from)*e); if(p<1)requestAnimationFrame(step);};
+  requestAnimationFrame(step);
+}
+function renderWeather(w){
+  const cur=w.current, d=w.daily;
+  const cond=wmo(cur.weather_code,cur.is_day);
+  countUp($("scene-temp"),Math.round(cur.temperature_2m));
+  $("scene-cond").textContent=cond.icon+" "+cond.desc;
+  const feels=(typeof cur.apparent_temperature==="number")?cur.apparent_temperature:cur.temperature_2m;
+  $("scene-feels").textContent=t("feelsLike")+" "+Math.round(feels)+"°";
+  $("v-wind").textContent=Math.round(cur.wind_speed_10m)+" "+t("ms")+" "+compass(cur.wind_direction_10m||0);
+  $("v-hum").textContent=cur.relative_humidity_2m+"%";
+  $("v-press").textContent=(typeof cur.pressure_msl==="number")?Math.round(cur.pressure_msl*0.750062)+" "+t("mmhg"):"—";
+  const pop=d.precipitation_probability_max&&d.precipitation_probability_max[0];
+  $("v-pop").textContent=(pop!==undefined&&pop!==null)?pop+"%":"—";
+  $("v-minmax").textContent=Math.round(d.temperature_2m_min[0])+"° / "+Math.round(d.temperature_2m_max[0])+"°";
+  const uv=d.uv_index_max&&d.uv_index_max[0], badge=$("uv-badge");
+  if(uv!==undefined&&uv!==null){
+    const v=Math.round(uv);
+    const cls=v<3?"uv-low":v<6?"uv-mod":v<8?"uv-high":"uv-very";
+    const lab=v<3?"uvLow":v<6?"uvMod":v<8?"uvHigh":"uvVery";
+    badge.className="badge "+cls; badge.textContent="UV "+v+" · "+t(lab); badge.hidden=false;
+  }else badge.hidden=true;
+  setScene(w); renderSun(w); buildChart(w); renderWeek(w);
+}
+function renderWeatherError(){
+  $("scene-temp").textContent="–"; $("scene-cond").textContent=t("na"); $("scene-feels").textContent="";
+  ["v-wind","v-hum","v-press","v-pop","v-minmax"].forEach(id=>{$(id).textContent="—";});
+  $("uv-badge").hidden=true; $("week").innerHTML="";
+  $("sun-status").textContent=""; setScene(null);
+}
+function renderWeek(w){
+  const d=w.daily, box=$("week"); box.innerHTML="";
+  const n=Math.min(7,d.time.length);
+  for(let i=0;i<n;i++){
+    const parts=d.time[i].split("-").map(Number);
+    const wd=new Date(parts[0],parts[1]-1,parts[2]).toLocaleDateString(locale(),{weekday:"short"});
+    const ic=wmo(d.weather_code[i],1).icon;
+    const pp=d.precipitation_probability_max&&d.precipitation_probability_max[i];
+    const el=document.createElement("div");
+    el.className="day"+(i===0?" today":"");
+    el.innerHTML='<div class="wd">'+(i===0?t("today"):wd)+'</div><div class="di">'+ic+"</div>"+
+      '<div class="dt">'+Math.round(d.temperature_2m_max[i])+"° <small>"+Math.round(d.temperature_2m_min[i])+"°</small></div>"+
+      '<div class="dp">💧'+((pp!==undefined&&pp!==null)?pp:"—")+"%</div>";
+    box.appendChild(el);
+  }
+}
+function buildChart(w){
+  if(!window.Chart){document.querySelector(".chart-wrap").innerHTML='<p class="muted">'+t("na")+"</p>";return;}
+  const cur=w.current, h=w.hourly;
+  let idx=h.time.findIndex(x=>x.slice(0,13)===cur.time.slice(0,13)); if(idx<0)idx=0;
+  const labels=h.time.slice(idx,idx+24).map(x=>x.slice(11,16));
+  const temps=h.temperature_2m.slice(idx,idx+24);
+  const probs=h.precipitation_probability.slice(idx,idx+24);
+  const accent=css("--accent"), muted=css("--muted"), border=css("--border"), rain=css("--rain");
+  const ctx=$("weather-chart").getContext("2d");
+  const grad=ctx.createLinearGradient(0,0,0,220);
+  grad.addColorStop(0,accent+"33"); grad.addColorStop(1,accent+"00");
+  if(state.chart)state.chart.destroy();
+  state.chart=new Chart(ctx,{
+    data:{labels:labels,datasets:[
+      {type:"line",label:t("tempChart"),data:temps,yAxisID:"y",
+       borderColor:accent,backgroundColor:grad,fill:true,tension:.35,
+       borderWidth:2,pointRadius:0,pointHoverRadius:4,pointBackgroundColor:accent},
+      {type:"bar",label:t("precipChart"),data:probs,yAxisID:"y1",
+       backgroundColor:rain+"59",borderRadius:3,barPercentage:.55}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:"index",intersect:false},
+      plugins:{legend:{display:false},
+        tooltip:{backgroundColor:css("--card"),titleColor:css("--text"),bodyColor:muted,
+          borderColor:border,borderWidth:1,padding:10,displayColors:false,
+          callbacks:{label:c=>c.dataset.yAxisID==="y1"
+            ? t("precipChart")+": "+((c.parsed.y===null)?"—":c.parsed.y)+"%"
+            : t("tempChart")+": "+c.parsed.y+"°"}}},
+      scales:{
+        x:{grid:{display:false},border:{color:border},ticks:{color:muted,maxTicksLimit:8}},
+        y:{grid:{color:border},border:{display:false},ticks:{color:muted,callback:v=>v+"°"}},
+        y1:{display:false,min:0,max:100}
+      }
+    }
+  });
+}
+
+/* ================= Живая сцена ================= */
+const PAL = {
+clear:{d:["#6FB7E8","#DFF1FB","rgba(255,255,255,.92)","rgba(46,74,95,.35)","rgba(30,52,70,.55)"],
+       n:["#0B1026","#273154","rgba(190,200,215,.25)","rgba(8,12,24,.55)","rgba(4,7,16,.75)"]},
+partly:{d:["#7FB4DD","#E3F0F8","rgba(255,255,255,.95)","rgba(46,74,95,.35)","rgba(30,52,70,.55)"],
+       n:["#0E1430","#2C3654","rgba(190,200,215,.28)","rgba(8,12,24,.55)","rgba(4,7,16,.75)"]},
+overcast:{d:["#8FA3B3","#CFD8DF","#C7CFD6","rgba(50,64,76,.4)","rgba(34,46,58,.6)"],
+       n:["#141A24","#3A4553","rgba(150,160,175,.3)","rgba(6,9,14,.6)","rgba(3,5,9,.8)"]},
+fog:{d:["#AEB6BC","#DDE3E6","#D5DBDF","rgba(70,80,88,.35)","rgba(52,60,68,.5)"],
+       n:["#20262E","#4A525A","rgba(160,170,180,.25)","rgba(8,11,15,.6)","rgba(4,6,9,.8)"]},
+drizzle:{d:["#7E93A4","#B7C3CC","#9FACB8","rgba(42,56,68,.45)","rgba(28,40,52,.65)"],
+       n:["#10151D","#2E3944","rgba(140,152,166,.3)","rgba(5,8,12,.65)","rgba(2,4,7,.85)"]},
+rain:{d:["#6E7F8D","#AEB9C2","#8E99A4","rgba(40,54,66,.45)","rgba(26,38,50,.65)"],
+       n:["#0D1218","#28313C","rgba(130,142,156,.3)","rgba(5,8,12,.65)","rgba(2,4,7,.85)"]},
+snow:{d:["#A8BCCB","#EAF2F7","#E3EAF0","rgba(70,90,108,.35)","rgba(50,68,86,.55)"],
+       n:["#1A2230","#3E4A5C","rgba(170,182,196,.3)","rgba(8,12,20,.6)","rgba(4,7,12,.8)"]},
+thunder:{d:["#3A4150","#6B7280","#5A6270","rgba(20,26,36,.55)","rgba(10,14,22,.75)"],
+       n:["#0D1117","#333A45","rgba(110,120,134,.32)","rgba(4,6,10,.7)","rgba(2,3,6,.9)"]},
+golden:{d:["#6E7FB2","#F2A65A","rgba(255,235,210,.85)","rgba(70,60,80,.4)","rgba(40,35,60,.6)"]}
+};
+function codeGroup(c){
+  if(c===0||c===1)return "clear";
+  if(c===2)return "partly";
+  if(c===3)return "overcast";
+  if(c===45||c===48)return "fog";
+  if(c>=51&&c<=57)return "drizzle";
+  if((c>=61&&c<=67)||(c>=80&&c<=82))return "rain";
+  if(c===71||c===73||c===75||c===77||c===85||c===86)return "snow";
+  if(c>=95)return "thunder";
+  return "overcast";
+}
+function toMin(s){const p=s.slice(11,16).split(":").map(Number);return p[0]*60+p[1];}
+function setScene(w){
+  const el=$("scene"), sc=state.scene;
+  let group="clear", night=false, wind=0, golden=false;
+  if(w){
+    const c=w.current; night=c.is_day===0; wind=c.wind_speed_10m||0; group=codeGroup(c.weather_code);
+    const sr=w.daily.sunrise&&w.daily.sunrise[0], ss=w.daily.sunset&&w.daily.sunset[0];
+    if(sr&&ss&&!night&&(group==="clear"||group==="partly")){
+      const now=toMin(c.time);
+      golden=Math.abs(now-toMin(sr))<45||Math.abs(now-toMin(ss))<45;
+    }
+  }else{
+    const h=new Date().getHours(); night=h<6||h>=22;
+  }
+  const pal=(golden?PAL.golden:PAL[group])[night&&!golden?"n":"d"];
+  el.style.setProperty("--sky-top",pal[0]); el.style.setProperty("--sky-bot",pal[1]);
+  el.style.setProperty("--cloud",pal[2]); el.style.setProperty("--m1",pal[3]); el.style.setProperty("--m2",pal[4]);
+  el.className="scene g-"+group+(night?" night":"")+(golden?" golden":"");
+  sc.group=group; sc.night=night; sc.wind=wind;
+  clearFlash(); initParts();
+  if(group==="thunder"&&!reduced)scheduleFlash();
+  if(sc.parts.length&&!reduced)startFx(); else stopFx();
+}
+function initParts(){
+  const sc=state.scene, el=$("scene");
+  const W=el.clientWidth||600, H=el.clientHeight||240;
+  sc.W=W; sc.H=H; sc.parts=[]; sc.ptype=null;
+  const R=Math.random, g=sc.group;
+  if(sc.night&&(g==="clear"||g==="partly")){
+    sc.ptype="stars";
+    for(let i=0;i<70;i++)sc.parts.push({x:R()*W,y:R()*H*0.65,r:0.5+R()*1.4,ph:R()*6.28,sp:0.4+R()*1.4});
+  }else if(g==="drizzle"||g==="rain"||g==="thunder"){
+    sc.ptype="rain";
+    const n=g==="drizzle"?70:g==="rain"?150:170;
+    const drift=Math.min(4,sc.wind*0.3)+0.6;
+    for(let i=0;i<n;i++)sc.parts.push({x:R()*W,y:R()*H,
+      len:(g==="drizzle"?6:10)+R()*8, sp:(g==="drizzle"?4:8)+R()*4, drift:drift});
+  }else if(g==="snow"){
+    sc.ptype="snow";
+    for(let i=0;i<90;i++)sc.parts.push({base:R()*W,y:R()*H,r:1+R()*2.2,
+      sp:0.6+R()*1.1,ph:R()*6.28,sway:6+R()*16});
+  }
+}
+function sizeCanvas(){
+  const el=$("scene"), cv=$("fx");
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const w=el.clientWidth||600, h=el.clientHeight||240;
+  cv.width=w*dpr; cv.height=h*dpr;
+  cv.getContext("2d").setTransform(dpr,0,0,dpr,0,0);
+  state.scene.W=w; state.scene.H=h;
+}
+function startFx(){
+  const sc=state.scene;
+  if(sc.raf||reduced||!sc.parts.length)return;
+  sc.last=performance.now();
+  sc.raf=requestAnimationFrame(stepFx);
+}
+function stopFx(){
+  const sc=state.scene;
+  if(sc.raf){cancelAnimationFrame(sc.raf);sc.raf=null;}
+}
+function stepFx(ts){
+  const sc=state.scene;
+  if(document.hidden){sc.raf=null;return;}
+  const dt=Math.min(3,Math.max(0.2,(ts-sc.last)/16.7)); sc.last=ts;
+  const ctx=$("fx").getContext("2d"), W=sc.W, H=sc.H;
+  ctx.clearRect(0,0,W,H);
+  if(sc.ptype==="stars"){
+    for(const p of sc.parts){
+      const a=0.25+0.75*(0.5+0.5*Math.sin(p.ph+ts*0.001*p.sp));
+      ctx.fillStyle="rgba(255,255,255,"+a.toFixed(2)+")";
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.283); ctx.fill();
+    }
+  }else if(sc.ptype==="rain"){
+    ctx.strokeStyle="rgba(205,222,240,0.55)"; ctx.lineWidth=1.1; ctx.beginPath();
+    for(const p of sc.parts){
+      ctx.moveTo(p.x,p.y); ctx.lineTo(p.x+p.drift*0.8,p.y+p.len);
+      p.y+=p.sp*dt; p.x+=p.drift*0.4*dt;
+      if(p.y>H+20){p.y=-20;p.x=Math.random()*W;}
+      if(p.x>W+20)p.x=-10;
+    }
+    ctx.stroke();
+  }else if(sc.ptype==="snow"){
+    ctx.fillStyle="rgba(255,255,255,0.9)";
+    for(const p of sc.parts){
+      p.ph+=0.025*dt; p.y+=p.sp*dt;
+      const x=p.base+Math.sin(p.ph)*p.sway;
+      ctx.beginPath(); ctx.arc(x,p.y,p.r,0,6.283); ctx.fill();
+      if(p.y>H+4){p.y=-4;p.base=Math.random()*W;}
+    }
+  }
+  sc.raf=requestAnimationFrame(stepFx);
+}
+function clearFlash(){
+  const sc=state.scene;
+  if(sc.flashT){clearTimeout(sc.flashT);sc.flashT=null;}
+  $("flash").classList.remove("on");
+}
+function scheduleFlash(){
+  const sc=state.scene;
+  sc.flashT=setTimeout(()=>{
+    if(sc.group!=="thunder")return;
+    const f=$("flash");
+    f.classList.add("on"); setTimeout(()=>f.classList.remove("on"),90);
+    setTimeout(()=>{f.classList.add("on");setTimeout(()=>f.classList.remove("on"),70);},200);
+    scheduleFlash();
+  },4000+Math.random()*6000);
+}
+
+/* ================= Солнце и Луна ================= */
+function renderSun(w){
+  const d=w.daily, sr=d.sunrise&&d.sunrise[0], ss=d.sunset&&d.sunset[0];
+  if(!sr||!ss){$("sun-status").textContent="";return;}
+  const a=toMin(sr), b=toMin(ss), now=toMin(w.current.time);
+  const len=b-a, p=Math.max(0,Math.min(1,(now-a)/len));
+  $("sun-prog").style.strokeDashoffset=String(100-p*100);
+  const dot=$("sun-dot");
+  dot.setAttribute("cx",(50-40*Math.cos(Math.PI*p)).toFixed(2));
+  dot.setAttribute("cy",(60-40*Math.sin(Math.PI*p)).toFixed(2));
+  $("sunrise-t").textContent=sr.slice(11,16);
+  $("sunset-t").textContent=ss.slice(11,16);
+  $("daylen-t").textContent=Math.floor(len/60)+" "+t("h")+" "+(len%60)+" "+t("min");
+  $("sun-status").textContent=(p<=0||p>=1)?("🌙 "+t("night")):(Math.round(p*100)+"% · "+t("dayProgress"));
+}
+function moonSVG(p){
+  const r=34,c=40;
+  const cos=Math.cos(2*Math.PI*p), rx=Math.abs(r*cos).toFixed(2);
+  const right=p<0.5;
+  const outer=right?1:0;
+  const term=right?(cos>0?0:1):(cos>0?1:0);
+  const lit="M "+c+","+(c-r)+" A "+r+","+r+" 0 0 "+outer+" "+c+","+(c+r)+
+    " A "+rx+","+r+" 0 0 "+term+" "+c+","+(c-r)+" Z";
+  return '<svg viewBox="0 0 80 80" width="84" height="84">'+
+    '<circle cx="40" cy="40" r="34" fill="#343A46" stroke="rgba(255,255,255,.1)"/>'+
+    '<path d="'+lit+'" fill="#F2EBD8"/>'+
+    '<g fill="#000" opacity=".08"><circle cx="32" cy="30" r="5"/><circle cx="48" cy="46" r="4"/><circle cx="38" cy="54" r="3"/></g></svg>';
+}
+function renderMoon(){
+  const SYN=29.53058867;
+  const ref=Date.UTC(2000,0,6,18,14)/86400000;
+  const days=Date.now()/86400000;
+  const age=((days-ref)%SYN+SYN)%SYN;
+  const p=age/SYN;
+  const illum=Math.round((1-Math.cos(2*Math.PI*p))/2*100);
+  const bounds=[1.85,5.54,9.23,12.92,16.61,20.30,23.99,27.68];
+  let idx=0; for(let i=0;i<bounds.length;i++){if(age<bounds[i]){idx=i;break;} idx=8;}
+  if(idx===8)idx=0;
+  $("moon-wrap").innerHTML=moonSVG(p);
+  $("moon-name").textContent=MOON[state.lang][idx];
+  $("moon-trend").textContent=p<0.5?t("waxing"):t("waning");
+  $("moon-illum").textContent=illum+"%";
+  const nf=new Date(Date.now()+((SYN/2-age+SYN)%SYN)*864e5);
+  $("moon-next").textContent=nf.toLocaleDateString(locale(),{day:"numeric",month:"long"});
+}
+
+/* ================= Воздух ================= */
+async function loadAir(){
+  const c=state.config;
+  return fetchJSON("https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+c.lat+"&longitude="+c.lon+
+    "&current=european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone&timezone=auto");
+}
+function renderAir(data){
+  const cur=data.current||{};
+  const aqi=cur.european_aqi;
+  if(typeof aqi==="number"){
+    const cat=AQI_CATS.find(c=>aqi<=c.max);
+    $("aqi-value").textContent=Math.round(aqi);
+    $("aqi-cat").textContent=t(cat.key); $("aqi-cat").style.color=cat.color;
+    $("aqi-marker").style.left=(Math.min(aqi,120)/120*100)+"%";
+    $("aqi-marker").style.borderTopColor=cat.color;
+    $("aqi-advice").textContent=t(cat.adv);
+  }else{
+    $("aqi-value").textContent="—"; $("aqi-cat").textContent=t("na"); $("aqi-advice").textContent="";
+  }
+  $("p-pm25").textContent=(typeof cur.pm2_5==="number")?fmt1(cur.pm2_5):"—";
+  $("p-pm10").textContent=(typeof cur.pm10==="number")?fmt1(cur.pm10):"—";
+  $("p-no2").textContent=(typeof cur.nitrogen_dioxide==="number")?fmt1(cur.nitrogen_dioxide):"—";
+  $("p-o3").textContent=(typeof cur.ozone==="number")?fmt1(cur.ozone):"—";
+}
+function renderAirError(){
+  $("aqi-value").textContent="—"; $("aqi-cat").textContent=t("na"); $("aqi-advice").textContent="";
+  ["p-pm25","p-pm10","p-no2","p-o3"].forEach(id=>{$(id).textContent="—";});
+}
+
+/* ================= Финансы ================= */
+async function loadRates(){return fetchJSON("https://www.cbr-xml-daily.ru/daily_json.js");}
+function renderRates(data){
+  const tbody=$("rates-body"); tbody.innerHTML="";
+  const codes=state.config.currencies;
+  codes.forEach(code=>{
+    const v=data.Valute&&data.Valute[code];
+    const tr=document.createElement("tr");
+    if(!v){tr.innerHTML='<td class="cur-code">'+esc(code)+"</td><td>"+t("na")+"</td><td>—</td>";}
+    else{
+      const diff=v.Value-v.Previous, pct=v.Previous?diff/v.Previous*100:0;
+      const cls=diff>1e-9?"up":diff<-1e-9?"down":"flat";
+      const arrow=diff>1e-9?"▲":diff<-1e-9?"▼":"—";
+      const sign=diff>0?"+":diff<0?"−":"";
+      const nom=v.Nominal>1?'<br><small class="muted">'+t("per")+" "+v.Nominal+"</small>":"";
+      const name=state.lang==="ru"?'<br><small class="muted">'+esc(v.Name)+"</small>":"";
+      tr.innerHTML='<td><span class="cur-code">'+esc(code)+"</span>"+name+"</td>"+
+        "<td>"+fmt2(v.Value)+" ₽"+nom+"</td>"+
+        '<td><span class="'+cls+'">'+arrow+" "+fmt2(Math.abs(diff))+"</span><br>"+
+        '<small class="muted">'+sign+Math.abs(pct).toFixed(2)+"%</small></td>";
+    }
+    tbody.appendChild(tr);
+  });
+  $("rates-date").textContent=t("ratesOn")+" "+new Date(data.Date).toLocaleDateString(locale());
+  const sel=$("conv-cur"), prev=sel.value;
+  sel.innerHTML=codes.map(c=>'<option value="'+esc(c)+'">'+esc(c)+"</option>").join("");
+  if(codes.indexOf(prev)>=0)sel.value=prev;
+  calcConv();
+}
+function renderRatesError(){
+  $("rates-body").innerHTML='<tr><td colspan="3">'+t("na")+"</td></tr>";
+  $("conv-result").textContent=t("na"); $("rates-date").textContent="";
+}
+function calcConv(){
+  const out=$("conv-result");
+  const v=state.rates&&state.rates.Valute&&state.rates.Valute[$("conv-cur").value];
+  const amount=parseFloat($("conv-amount").value);
+  if(!v||!isFinite(amount)){out.textContent=t("na");return;}
+  out.textContent="≈ "+fmt2(amount*v.Value/v.Nominal)+" ₽";
+}
+async function loadCrypto(){
+  const ids=CRYPTO.map(c=>c.id).join(",");
+  return fetchJSON("https://api.coingecko.com/api/v3/simple/price?ids="+ids+"&vs_currencies=rub&include_24hr_change=true");
+}
+function renderCrypto(data){
+  const tbody=$("crypto-body"); tbody.innerHTML="";
+  CRYPTO.forEach(c=>{
+    const e=data[c.id];
+    const tr=document.createElement("tr");
+    const ic='<span class="c-ic" style="background:'+c.color+'">'+c.icon+"</span>";
+    if(!e||typeof e.rub!=="number"){
+      tr.innerHTML="<td>"+ic+'<span class="cur-code">'+c.sym+"</span></td><td>"+t("na")+"</td><td>—</td>";
+    }else{
+      const ch=(typeof e.rub_24h_change==="number")?e.rub_24h_change:0;
+      const cls=ch>0.05?"up":ch<-0.05?"down":"flat";
+      const arrow=ch>0.05?"▲":ch<-0.05?"▼":"—";
+      const price=e.rub>=1000?fmt0(e.rub):fmt2(e.rub);
+      tr.innerHTML="<td>"+ic+'<span class="cur-code">'+c.sym+'</span><br><small class="muted">'+c.name+"</small></td>"+
+        "<td>"+price+" ₽</td>"+
+        '<td><span class="'+cls+'">'+arrow+" "+Math.abs(ch).toFixed(1)+"%</span></td>";
+    }
+    tbody.appendChild(tr);
+  });
+}
+function renderCryptoError(){
+  $("crypto-body").innerHTML='<tr><td colspan="3">'+t("na")+"</td></tr>";
+}
+function setFinTab(tab){
+  state.finTab=tab; localStorage.setItem("digest.finTab",tab);
+  $("tab-fiat").classList.toggle("active",tab==="fiat");
+  $("tab-crypto").classList.toggle("active",tab==="crypto");
+  $("fiat-panel").hidden=tab!=="fiat";
+  $("crypto-panel").hidden=tab!=="crypto";
+}
+
+/* ================= Фокус-таймер ================= */
+function fmtTime(s){
+  s=Math.max(0,Math.ceil(s));
+  return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+function updateFocusUI(){
+  const f=state.focus;
+  $("focus-time").textContent=fmtTime(f.remaining);
+  $("ring-prog").style.strokeDashoffset=String(RING_C*(1-f.remaining/f.total));
+  $("focus-start").textContent=f.running?t("pause"):t("start");
+  document.querySelectorAll(".mode").forEach(b=>{
+    b.classList.toggle("active",Number(b.dataset.min)===f.mode);
+  });
+}
+function setMode(min){
+  const f=state.focus;
+  if(f.int){clearInterval(f.int);f.int=null;}
+  f.running=false; f.mode=min; f.total=min*60; f.remaining=f.total;
+  updateFocusUI();
+}
+function ensureAudio(){
+  try{
+    if(!state.focus.audio){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(AC)state.focus.audio=new AC();
+    }
+    if(state.focus.audio&&state.focus.audio.state==="suspended")state.focus.audio.resume();
+  }catch(e){}
+}
+function beep(){
+  const ctx=state.focus.audio; if(!ctx)return;
+  try{
+    [[880,0],[660,0.22]].forEach(pair=>{
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type="sine"; o.frequency.value=pair[0];
+      const t0=ctx.currentTime+pair[1];
+      g.gain.setValueAtTime(0.0001,t0);
+      g.gain.exponentialRampToValueAtTime(0.25,t0+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+0.2);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0); o.stop(t0+0.25);
+    });
+  }catch(e){}
+}
+function focusToggle(){
+  const f=state.focus;
+  if(f.running){
+    f.remaining=Math.max(0,(f.endAt-Date.now())/1000);
+    if(f.int){clearInterval(f.int);f.int=null;}
+    f.running=false; updateFocusUI(); return;
+  }
+  if(f.remaining<=0)f.remaining=f.total;
+  ensureAudio();
+  f.endAt=Date.now()+f.remaining*1000;
+  f.running=true;
+  f.int=setInterval(()=>{
+    f.remaining=(f.endAt-Date.now())/1000;
+    if(f.remaining<=0)focusFinish(); else updateFocusUI();
+  },250);
+  updateFocusUI();
+}
+function focusReset(){
+  const f=state.focus;
+  if(f.int){clearInterval(f.int);f.int=null;}
+  f.running=false; f.remaining=f.total; updateFocusUI();
+}
+function focusFinish(){
+  const f=state.focus;
+  if(f.int){clearInterval(f.int);f.int=null;}
+  f.running=false; f.remaining=0; updateFocusUI();
+  beep();
+  const card=$("focus-card");
+  card.classList.add("pulse"); setTimeout(()=>card.classList.remove("pulse"),950);
+  if(f.mode===25){
+    const s=readSessions(); s.n++;
+    try{localStorage.setItem("digest.focus",JSON.stringify(s));}catch(e){}
+    toast(t("focusDone"));
+  }else toast(t("timerDone"));
+  renderFocusMeta();
+}
+function readSessions(){
+  const today=new Date().toDateString();
+  try{
+    const s=JSON.parse(localStorage.getItem("digest.focus")||"null");
+    if(s&&s.d===today&&typeof s.n==="number")return s;
+  }catch(e){}
+  return {d:today,n:0};
+}
+function renderFocusMeta(){
+  $("focus-sessions").textContent=t("sessionsToday")+" "+readSessions().n+" 🍅";
+}
+
+/* ================= Задачи ================= */
+function loadTodos(){
+  try{
+    const a=JSON.parse(localStorage.getItem("digest.todos")||"[]");
+    state.todos=Array.isArray(a)?a.filter(x=>x&&x.id&&typeof x.text==="string"):[];
+  }catch(e){state.todos=[];}
+}
+function saveTodos(){try{localStorage.setItem("digest.todos",JSON.stringify(state.todos));}catch(e){}}
+function renderTodos(){
+  const ul=$("todo-list"); ul.innerHTML="";
+  if(!state.todos.length){
+    ul.innerHTML='<li class="todo-empty" style="display:block;border:none">'+
+      '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">'+
+      '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.5h6v3H9z"/>'+
+      '<path d="M8.5 11l2 2 4.5-4.5"/></svg>'+
+      "<div>"+t("todoEmpty")+"</div></li>";
+  }else{
+    state.todos.forEach(td=>{
+      const li=document.createElement("li");
+      li.innerHTML='<input type="checkbox" class="t-check" data-id="'+esc(td.id)+'"'+(td.done?" checked":"")+">"+
+        '<span class="t-text'+(td.done?" done":"")+'">'+esc(td.text)+"</span>"+
+        '<button class="t-del" data-id="'+esc(td.id)+'" aria-label="delete">×</button>';
+      ul.appendChild(li);
+    });
+  }
+  const n=state.todos.length, m=state.todos.filter(x=>x.done).length;
+  const word=state.lang==="ru"?pluralRu(n):(n===1?t("taskOne"):t("taskMany"));
+  $("todo-count").textContent=n+" "+word+" · "+m+" "+t("doneWord");
+  $("todo-clear").hidden=m===0;
+}
+function addTodo(text){
+  text=text.trim().slice(0,120);
+  if(!text||state.todos.length>=60)return;
+  state.todos.push({id:Date.now()+""+Math.floor(Math.random()*1e4),text:text,done:false});
+  saveTodos(); renderTodos();
+}
+
+/* ================= Цитата ================= */
+function renderQuote(){
+  const q=QUOTES[dayOfYear()%QUOTES.length][state.lang];
+  $("quote-text").textContent=q[0];
+  $("quote-author").textContent="— "+q[1];
+}
+
+/* ================= История ================= */
+async function loadHistory(){
+  const lang=state.lang;
+  if(state.history[lang]){renderHistory(state.history[lang]);return;}
+  if(state.histLoading[lang])return;
+  const n=new Date();
+  const MM=String(n.getMonth()+1).padStart(2,"0"), DD=String(n.getDate()).padStart(2,"0");
+  const key=lang+"-"+MM+"-"+DD;
+  try{
+    const c=JSON.parse(localStorage.getItem("digest.hist.v1")||"null");
+    if(c&&c.key===key){state.history[lang]=c.items;renderHistory(c.items);return;}
+  }catch(e){}
+  state.histLoading[lang]=true;
+  $("history-list").innerHTML='<li><span class="sk"></span></li><li><span class="sk"></span></li>';
+  try{
+    const data=await fetchJSON("https://"+lang+".wikipedia.org/api/rest_v1/feed/onthisday/events/"+MM+"/"+DD,9000);
+    const ev=(data.events||[]).filter(e=>e.year&&e.text);
+    if(!ev.length)throw new Error("empty");
+    const seed=dayOfYear(), picked=[], used={};
+    for(let k=0;picked.length<Math.min(3,ev.length)&&k<40;k++){
+      const i=(seed*(k+3)+k*7)%ev.length;
+      if(!used[i]){used[i]=true;picked.push(ev[i]);}
+    }
+    picked.sort((a,b)=>a.year-b.year);
+    const items=picked.map(e=>{
+      let text=e.text;
+      if(text.length>160){text=text.slice(0,160);text=text.slice(0,text.lastIndexOf(" "))+"…";}
+      return {year:e.year,text:text};
+    });
+    state.history[lang]=items;
+    try{localStorage.setItem("digest.hist.v1",JSON.stringify({key:key,items:items}));}catch(e){}
+    if(state.lang===lang)renderHistory(items);
+  }catch(e){if(state.lang===lang)renderHistory(null);}
+  state.histLoading[lang]=false;
+}
+function renderHistory(items){
+  const ul=$("history-list");
+  if(!items){ul.innerHTML='<li class="muted">'+t("historyNA")+"</li>";return;}
+  ul.innerHTML=items.map(e=>'<li><span class="h-year">'+e.year+"</span><span>"+esc(e.text)+"</span></li>").join("");
+}
+
+/* ================= Обновление ================= */
+function applyRes(res,key,prop,render,renderErr){
+  if(res.status==="fulfilled"){
+    state[prop]=res.value; saveCache(key,res.value); render(res.value); return true;
+  }
+  const c=readCache(key);
+  if(c){state[prop]=c.data;render(c.data);}else renderErr();
+  return false;
+}
+function stamp(fresh){
+  if(fresh){state.lastFetch=Date.now();$("cache-note").hidden=true;}
+  else $("cache-note").hidden=false;
+  const ts=state.lastFetch||(readCache("w")?readCache("w").ts:0);
+  $("updated").textContent=ts?new Date(ts).toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit"}):"—";
+}
+async function refreshAll(){
+  const btn=$("refresh-btn"); btn.classList.add("spinning");
+  const rs=await Promise.allSettled([loadWeather(),loadRates(),loadAir(),loadCrypto()]);
+  let fresh=false;
+  fresh=applyRes(rs[0],"w","weather",renderWeather,renderWeatherError)||fresh;
+  fresh=applyRes(rs[1],"r","rates",renderRates,renderRatesError)||fresh;
+  fresh=applyRes(rs[2],"a","air",renderAir,renderAirError)||fresh;
+  fresh=applyRes(rs[3],"c","crypto",renderCrypto,renderCryptoError)||fresh;
+  stamp(fresh);
+  btn.classList.remove("spinning");
+}
+async function refreshWeatherBundle(){
+  const btn=$("refresh-btn"); btn.classList.add("spinning");
+  const rs=await Promise.allSettled([loadWeather(),loadAir()]);
+  let fresh=false;
+  fresh=applyRes(rs[0],"w","weather",renderWeather,renderWeatherError)||fresh;
+  fresh=applyRes(rs[1],"a","air",renderAir,renderAirError)||fresh;
+  stamp(fresh);
+  btn.classList.remove("spinning");
+}
+function primeFromCache(){
+  const w=readCache("w"), r=readCache("r"), a=readCache("a"), c=readCache("c");
+  if(w){state.weather=w.data;renderWeather(w.data);}
+  if(r){state.rates=r.data;renderRates(r.data);}
+  if(a){state.air=a.data;renderAir(a.data);}
+  if(c){state.crypto=c.data;renderCrypto(c.data);}
+  if(w||r||a||c){
+    $("cache-note").hidden=false;
+    const ts=(w?w.ts:0)||(r?r.ts:0);
+    if(ts)$("updated").textContent=new Date(ts).toLocaleTimeString(locale(),{hour:"2-digit",minute:"2-digit"});
+  }
+}
+
+/* ================= События ================= */
+function bindUI(){
+  $("refresh-btn").addEventListener("click",refreshAll);
+  $("theme-btn").addEventListener("click",cycleTheme);
+  $("lang-btn").addEventListener("click",()=>applyLang(state.lang==="ru"?"en":"ru"));
+  $("conv-amount").addEventListener("input",calcConv);
+  $("conv-cur").addEventListener("change",calcConv);
+  $("tab-fiat").addEventListener("click",()=>setFinTab("fiat"));
+  $("tab-crypto").addEventListener("click",()=>setFinTab("crypto"));
+  document.querySelectorAll(".mode").forEach(b=>{
+    b.addEventListener("click",()=>setMode(Number(b.dataset.min)));
+  });
+  $("focus-start").addEventListener("click",focusToggle);
+  $("focus-reset").addEventListener("click",focusReset);
+  $("todo-form").addEventListener("submit",e=>{
+    e.preventDefault(); addTodo($("todo-input").value); $("todo-input").value="";
+  });
+  $("todo-list").addEventListener("change",e=>{
+    if(e.target.classList.contains("t-check")){
+      const td=state.todos.find(x=>x.id===e.target.dataset.id);
+      if(td){td.done=e.target.checked;saveTodos();renderTodos();}
+    }
+  });
+  $("todo-list").addEventListener("click",e=>{
+    const del=e.target.closest(".t-del");
+    if(del){state.todos=state.todos.filter(x=>x.id!==del.dataset.id);saveTodos();renderTodos();}
+  });
+  $("todo-clear").addEventListener("click",()=>{
+    state.todos=state.todos.filter(x=>!x.done);saveTodos();renderTodos();
+  });
+  $("city-btn").addEventListener("click",()=>{
+    if($("city-pop").hidden)openCity();else closeCity();
+  });
+  $("city-input").addEventListener("input",()=>{
+    clearTimeout(state.city.timer);
+    const q=$("city-input").value.trim();
+    state.city.results=[];
+    if(q.length<2){$("city-results").innerHTML="";return;}
+    state.city.timer=setTimeout(()=>doSearch(q),350);
+  });
+  $("city-input").addEventListener("keydown",e=>{
+    if(e.key==="Enter"&&state.city.results.length){e.preventDefault();pickCity(state.city.results[0]);}
+    if(e.key==="Escape")closeCity();
+  });
+  $("city-results").addEventListener("click",e=>{
+    const b=e.target.closest("button[data-i]");
+    if(b)pickCity(state.city.results[Number(b.dataset.i)]);
+  });
+  $("city-recent").addEventListener("click",e=>{
+    const b=e.target.closest("button[data-i]");
+    if(b){const c=readRecent()[Number(b.dataset.i)];if(c)saveCity(c);}
+  });
+  $("city-geo").addEventListener("click",geolocate);
+  document.addEventListener("click",e=>{
+    if(!$("city-pop").hidden&&!e.target.closest("#city-pop")&&!e.target.closest("#city-btn"))closeCity();
+  });
+  document.addEventListener("keydown",e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+    if(e.code==="KeyR")refreshAll();
+    else if(e.code==="KeyT")cycleTheme();
+    else if(e.code==="KeyL")applyLang(state.lang==="ru"?"en":"ru");
+    else if(e.code==="KeyF")focusToggle();
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden)stopFx();
+    else{
+      startFx();
+      if(Date.now()-state.lastFetch>600000)refreshAll();
+    }
+  });
+}
+
+/* ================= Запуск ================= */
+async function init(){
+  applyTheme(); bindUI();
+  state.config=await loadConfig();
+  applyCityOverride(); cityLabel(); loadTodos();
+  setFinTab(state.finTab);
+  sizeCanvas();
+  if(typeof ResizeObserver!=="undefined"){
+    new ResizeObserver(()=>{sizeCanvas();initParts();}).observe($("scene"));
+  }else{
+    window.addEventListener("resize",()=>{sizeCanvas();initParts();});
+  }
+  setScene(null);
+  applyLang(state.lang);
+  primeFromCache();
+  refreshAll();
+  setInterval(tick,1000);
+  setInterval(refreshAll,600000);
+}
+init();
+</script>
+</body>
+</html>
